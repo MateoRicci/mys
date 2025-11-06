@@ -1,0 +1,418 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% University/School Laboratory Report
+% LaTeX Template
+% Version 4.0 (March 21, 2022)
+%
+% This template originates from:
+% https://www.LaTeXTemplates.com
+%
+% Authors:
+% Vel (vel@latextemplates.com)
+% Linux and Unix Users Group at Virginia Tech Wiki
+%
+% License:
+% CC BY-NC-SA 4.0 (https://creativecommons.org/licenses/by-nc-sa/4.0/)
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+%----------------------------------------------------------------------------------------
+%	PACKAGES AND DOCUMENT CONFIGURATIONS
+%----------------------------------------------------------------------------------------
+
+\documentclass[
+	letterpaper, % Paper size, specify a4paper (A4) or letterpaper (US letter)
+	10pt, % Default font size, specify 10pt, 11pt or 12pt
+]{CSUniSchoolLabReport}
+
+
+\usepackage[utf8]{inputenc}
+
+\usepackage{csquotes}
+\usepackage[spanish]{babel}
+\usepackage{listings} % For code listings
+
+\addbibresource{sample.bib} % Bibliography file (located in the same folder as the template)
+
+%----------------------------------------------------------------------------------------
+%	REPORT INFORMATION
+%----------------------------------------------------------------------------------------
+
+\title{Trabajo Especial \\ Modelos y Simulacion} % Report title
+
+\author{Dubois Joaquin, Ricci Mateo} % Author name(s)
+
+\date{\today} % Date of the report
+
+%----------------------------------------------------------------------------------------
+
+\begin{document}
+
+\maketitle % Insert the title, author and date using the information specified above
+
+
+% If you need to include an abstract, uncomment the lines below
+% \begin{abstract}
+% 	El siguiente trabajo especial es realizado para la materia Modelos y Simulación de la \textbf{Facultad de Matemática Astronomía Física y Computación} de la \textbf{Universidad Nacional de Cordoba}
+% \end{abstract}
+
+%----------------------------------------------------------------------------------------
+%	Resumen
+%----------------------------------------------------------------------------------------
+
+\section{Resumen}
+
+El siguiente trabajo especial es realizado para la materia Modelos y Simulación de la \textbf{Facultad de Matemática Astronomía Física y Computación} de la \textbf{Universidad Nacional de Cordoba}
+
+\subsection{Objetivo}\label{objetivo}
+Estudiar métodos de generación de números pseudoaleatorios uniformes, compararlos mediante un analisis estadístico y aplicarlos a un problema concreto de simulación.
+
+
+\subsection{Generadores elegidos}\label{generadores_elegidos} 
+% Labels provide a point for referencing, in this case with \ref{definitions} to refer to this subsection number
+
+Los generadores utilizados para este trabajo son:
+		\begin{itemize}
+		\item Generador congruencial lineal (LCG)
+		\item XORShift
+		\item Mersenne Twister (MT19937)
+		\end{itemize}
+
+
+\subsection{Problema simulado}\label{problema_simulado}
+Se simula un sistema de colas de un solo servidor con llegadas de clientes que siguen un proceso de Poisson no homogéneo y tiempos de atención exponenciales. El objetivo es analizar el impacto de distintos generadores de números pseudoaleatorios sobre las métricas del sistema.
+
+
+ 
+%----------------------------------------------------------------------------------------
+%	Descripción teórica de los generadores:
+%----------------------------------------------------------------------------------------
+\newpage
+\section{Descripción teórica de los generadores}
+
+\begin{description}
+	\item[Generador congruencial lineal (LCG)]~\\
+		El Generador Congruencial Lineal es uno de los métodos más primitivos para generar números pseudoaleatorios. Su fórmula general es:
+
+		\[
+		Y_n = (a Y_{n-1} + c) \mod m, \quad U_n = \frac{Y_n}{m}
+		\]
+
+		En este trabajo se utilizó una variante con los parámetros propuestos por Park y Miller\footnote{https://www.firstpr.com.au/dsp/rand31/p1192-park.pdf}:
+
+		\begin{itemize}
+		\item a = 16807
+		\item c = 0
+		\item $m = 2^{31} - 1$ (Primo de mersenne) \footnote{Un primo de Mersenne es un número primo de la forma $2^p-1$, donde p también es un número primo.}
+		\end{itemize}
+		
+		~\\
+		Este generador es rápido y fácil de implementar, aunque su calidad depende fuertemente de la elección de parámetros pudiendo presentar correlación entre números sucesivos si no se utilizan técnicas de mejora adicionales.
+	
+	\item[XORShift]~\\
+	XORShift es un generador pseudoaleatorio que se basa en operaciones bit a bit (XOR y desplazamientos). Es extremadamente eficientes en términos computacionales y requiere pocos recursos.
+
+	El algoritmo utilizado en este trabajo es una variante de 32 bits con los siguientes desplazamientos: 13, 17 y 5 propuestos por Marsaglia\footnote{https://www.pnas.org/doi/pdf/10.1073/pnas.61.1.25}. La fórmula es:
+
+	\begin{lstlisting}[language=C, frame=single, breaklines=true, basicstyle=\footnotesize]
+	x = seed
+	x ^= (x << 13); 
+	x ^= (x >> 17);
+	x ^= (x << 5);
+	\end{lstlisting}
+
+	Donde a x se le esta aplicando un desplazamiento de n bits en cada paso.
+
+	Este tipo de generador es adecuado para aplicaciones donde la velocidad es crítica, aunque puede no pasar algunos tests estadísticos rigurosos si no se combina con técnicas adicionales.
+
+
+	\item[Mersenne Twister (MT19937)]~\\
+    El Mersenne Twister es uno de los generadores pseudoaleatorios más utilizados en bibliotecas estándar debido a su excelente calidad estadística. El nombre proviene de su período extremadamente largo, de $ 2^{19937} - 1$, que es un número primo de Mersenne. 
+
+	\newpage
+
+    En este trabajo se utilizó una implementación del MT19937 inspirada en el paper \footnote{https://www.math.sci.hiroshima-u.ac.jp/m-mat/MT/ARTICLES/mt.pdf}
+    de Makoto Matsumoto y Takuji Nishimura, que describe el algoritmo en detalle. La implementación se basa en un arreglo de 624 enteros de 32 bits, y utiliza operaciones bit a bit para generar números pseudoaleatorios de alta calidad. En concreto, el proceso se divide en dos etapas:
+    \begin{itemize}
+        \item \textbf{Twist}: Actualiza el arreglo de estados combinando elementos actuales para propagar la aleatoriedad, garantizando así un período extremadamente largo.
+        \item \textbf{Tempering}: Aplica transformaciones adicionales a los números generados para mejorar su distribución y eliminar posibles correlaciones, asegurando una mayor uniformidad.
+    \end{itemize}
+	    Este proceso, al combinar el paso de twist que reorganiza el arreglo de estado para propagar la aleatoriedad y el tempering que mejora la distribución final y reduce correlaciones, garantiza la obtención de secuencias de números aleatorios de alta calidad.
+		Este generador produce secuencias que pasan prácticamente todos los tests estadísticos conocidos y es adecuado para la mayoría de las aplicaciones científicas.
+	\end{description} 
+
+~\\
+
+Para todos los generadores se utilizó una semilla inicial de 12345. Esta elección se basa en que es un número distinto de cero, lo cual es importante ya que algunos generadores (como el LCG) pueden producir secuencias degeneradas o predecibles cuando se inicializan con cero. Además, al ser un número de magnitud moderada, evita posibles problemas de desbordamiento en las operaciones aritméticas de los generadores.
+
+%----------------------------------------------------------------------------------------
+%	Descripción del problema
+%----------------------------------------------------------------------------------------
+
+
+\section{Descripción del problema}
+
+Se desea simular un sistema de colas de un solo servidor, donde:
+		\begin{itemize}
+		\item Los arribos de clientes siguen un proceso de Poisson no homogéneo con intensidad:
+		
+		\[
+		\lambda(t) = 20 + 10 \cdot cos \left( \frac{\pi t}{12} \quad (clientes/hora)\right)
+		\]
+
+		\item  Los tiempos de atención siguen una distribución exponencial, con tasa
+
+		\[
+		\mu = 35 \quad (clientes/hora)
+		\]
+
+		\item El sistema atiende a los clientes por orden de llegada.
+		\item No hay límite en la cantidad de clientes que pueden esperar en la cola.
+		
+		\end{itemize}
+
+~\\Se simulara el proceso para 48 horas comparando el desempeño de los generadores
+
+
+%----------------------------------------------------------------------------------------
+%	Metodología
+%----------------------------------------------------------------------------------------
+\section{Metodología}
+
+\subsection{Implementación del experimento}
+
+El experimento consistió en la simulación de un sistema de colas de un solo servidor, modelado en tiempo continuo. La arquitectura del simulador fue diseñada de manera modular, permitiendo intercambiar el generador de números aleatorios sin alterar la lógica de simulación. En cada iteracion de la ejecución del experimento se simulan 48hs de llegadas.
+
+El proceso de simulación se desarrolló en tres etapas principales:
+
+\begin{enumerate}
+	\item \textbf{Generación de llegadas}:
+	
+	Los tiempos de arribo de los clientes se generan mediante un proceso de \textbf{Poisson no homogéneo}, cuya tasa de intensidad varía según la hora del día:
+	\[
+	\lambda(t) = 20 + 10 \cdot \cos\left(\frac{\pi t}{12}\right)
+	\]
+	
+	 Como esta tasa no es constante, no se puede usar directamente la fórmula de tiempos entre arribos de un proceso de Poisson homogéneo. En su lugar, se utiliza \textit{aceptación y rechazo}, la cual consiste en:
+
+	\begin{itemize}
+		\item Generar eventos candidatos utilizando una tasa constante mayor o igual al máximo de $\lambda(t)$ (en este caso, $\lambda = 30$).
+		\item Aceptar cada evento candidato como arribo real con una probabilidad proporcional a $\lambda(t)/30$.
+	\end{itemize}
+	
+	Esta técnica garantiza que los eventos aceptados sigan una distribución de Poisson no homogénea con la función de intensidad deseada.
+
+	\item \textbf{Asignación de tiempos de servicio}:  
+	A cada cliente generado y aceptado se le asigna un tiempo de atención, generado como una variable aleatoria con distribución exponencial de parámetro $\mu = 35$ (clientes por hora), que representa la tasa de servicio del único servidor. 
+
+	El sistema no impone restricciones en la longitud de la cola: todos los clientes que arriban al sistema son eventualmente atendidos por orden de llegada, sin posibilidad de abandono o pérdida.
+
+	\item \textbf{Simulación del sistema y recolección de métricas}:  
+	Se simuló el flujo de clientes en el sistema, manteniendo el estado de la cola y procesando cada evento de llegada y salida en orden cronológico. Durante cada simulación se recopilaron diversas métricas que estan descriptas mas adelante.
+
+	Cada simulación se repitió múltiples veces para cada generador, utilizando siempre los mismos parámetros generales. Esto permitió realizar un análisis comparativo entre los distintos métodos de generación, observando su impacto en los resultados del modelo.
+\end{enumerate}
+
+%---Test realizado
+
+\subsection{Tests realizados}
+
+Antes de aplicar los generadores al sistema de colas, se realizaron pruebas estadísticas sobre las secuencias generadas por cada uno. Para cada generador se produjeron $10^6$ números pseudoaleatorios, y se calcularon las siguientes métricas:
+
+\begin{itemize}
+    \item \textbf{Media empírica}, esperada teóricamente como 0.5 para una distribución uniforme en $[0,1)$.
+    \item \textbf{Desviación estándar empírica}, esperada como $\sqrt{1/12} \approx 0.288675$.
+    \item \textbf{Valores extremos}: mínimo y máximo observados.
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{|l|c|c|c|c|}
+\hline
+\textbf{Generador} & \textbf{Media} & \textbf{Desv. Est.} & \textbf{Mínimo} & \textbf{Máximo} \\
+\hline
+LCG         & 0.500003  & 0.288737 & 0.000012 & 0.999999 \\
+XORShift32  & 0.500514  & 0.288265 & 0.000008 & 0.999996 \\
+MT19937     & 0.499942  & 0.288601 & 0.000001 & 0.999993 \\
+\hline
+\end{tabular}
+\caption{Estadísticas empíricas de los generadores}
+\end{table}
+
+Y el tiempo promedio de ejecución para generar $10^6$ números:
+\begin{table}[H]
+\centering
+\begin{tabular}{|l|c|}
+\hline
+\textbf{Generador} & \textbf{Tiempo promedio (s)} \\
+\hline
+LCG         & 0.439418 \\
+XORShift32  & 0.654718 \\
+MT19937     & 1.773544 \\
+\hline
+\end{tabular}
+\caption{Tiempo promedio de ejecución para generar $10^6$ números}
+\end{table}
+
+Estos resultados sirvieron como validación inicial de la calidad y eficiencia de cada generador antes de ser utilizados en la simulación.
+
+~\\
+Ahora centrandose en el sistema de colas, se realizaron simulaciones con el objetivo de medir las siguientes métricas:
+\begin{itemize}
+	\item \textbf{Tiempo promedio en el sistema por cliente} (en minutos).
+	\item \textbf{Porcentaje de tiempo que el servidor estuvo ocupado}.
+	\item \textbf{Evolución de la cantidad de clientes en la cola a lo largo del tiempo}.
+	\item \textbf{Utilización del servidor a lo largo del tiempo}.
+	\item \textbf{Distribución de los tiempos de espera en la cola}.
+	\item \textbf{Distribución de los tiempos entre arribos}.
+	\item \textbf{Distribución de los tiempos de servicio}.
+\end{itemize}
+
+
+%----------------------------------------------------------------------------------------
+%	Resultados
+%----------------------------------------------------------------------------------------
+
+\section{Resultados}
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=1\textwidth]{Figures/grafico_cola_comparativo}
+	\caption{Evolución de la cantidad de clientes en la cola a lo largo del tiempo para cada generador}
+\end{figure}
+
+Este gráfico muestra cómo varía la cantidad de personas en la cola a lo largo de las 48 horas simuladas, diferenciando según el generador utilizado.
+
+Observamos un patrón periódico, reflejando el comportamiento de la función de intensidad $\lambda(t)$, ya explicitada. Las curvas de los tres generadores se superponen de forma muy similar, lo que sugiere que el comportamiento global del sistema de colas no se ve significativamente afectado por el generador de números aleatorios empleado.
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=1\textwidth]{Figures/grafico_utilizacion_servidor_comparativo}
+	\caption{Utilización del servidor a lo largo del tiempo para cada generador}
+\end{figure}
+
+Este gráfico de barras compara el porcentaje total de tiempo que el servidor estuvo ocupado durante toda la simulación de 48 horas, para cada generador.
+
+Los resultados son muy similares, con una utilización promedio cercana al 45\% en todos los casos. Esto sugiere que la eficiencia global del sistema no depende del generador utilizado.
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=1\textwidth]{Figures/histograma_utilizacion_comparativo}
+	\caption{Distribución de la utilización del servidor para cada generador}
+\end{figure}
+
+Este histograma muestra la evolución de la tasa de utilización del servidor hora a hora durante las 48 horas simuladas, comparando los tres generadores.
+
+Se puede apreciar una clara oscilación horaria, que refleja el comportamiento de la tasa de arribos $\lambda(t)$, más alta en los extremos (inicio y final del día) y más baja hacia el mediodía.
+
+Nuevamente, la similitud entre las barras de los diferentes generadores evidencia que no hay variaciones significativas en la utilización horaria del servidor según el generador.
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=1\textwidth]{Figures/histograma_tiempos_espera_comparativo}
+	\caption{Distribución de los tiempos de espera en la cola para cada generador}
+\end{figure}
+
+Este histograma muestra cuántos clientes experimentaron distintos tiempos de espera en la cola, agrupados por minuto.
+
+La distribución presenta una fuerte concentración en valores bajos (0 a 5 minutos), lo que indica que la mayoría de los clientes son atendidos rápidamente. Las colas largas son poco frecuentes.
+
+Las tres curvas tienen comportamientos muy parecidos, lo que indica que la experiencia del cliente en cuanto a tiempos de espera no se ve significativamente afectada por el generador de números aleatorios.
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=1\textwidth]{Figures/grafico_tiempo_promedio_comparativo}
+	\caption{Tiempo promedio en el sistema por cliente para cada generador}
+\end{figure}
+
+Se observa que el tiempo promedio en el sistema por cliente es prácticamente idéntico para los tres generadores, con valores cercanos a 1.71 minutos. Esto era esperable, ya que todos los generadores son de buena calidad y el parámetro de atención (µ = 35 clientes/hora) domina el comportamiento del sistema. Además, al tratarse de un sistema con tasa de servicio mayor a la tasa promedio de arribos, el tiempo en el sistema tiende a mantenerse bajo, sin generar congestión significativa.
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=1\textwidth]{Figures/grafico_tiempo_ejecucion_comparativo}
+	\caption{Tiempo de ejecución de la simulación para cada generador}
+\end{figure}
+
+El gráfico muestra diferencias significativas en el tiempo de ejecución total según el generador utilizado. El LCG fue el más eficiente, seguido por Xorshift32, mientras que MT19937 presentó el mayor tiempo de ejecución. Esto es coherente con la complejidad de cada algoritmo: el LCG y Xorshift32 son generadores más simples y livianos computacionalmente, a diferencia del Mersenne Twister, que aunque es más robusto estadísticamente, requiere mayor procesamiento. Para simulaciones extensas o en tiempo real, la elección del generador puede tener un impacto relevante en la eficiencia del sistema.
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=1\textwidth]{Figures/grafico_tiempos_entre_arribos}
+	\caption{Distribución de los tiempos entre arribos de clientes}
+\end{figure}
+
+El gráfico muestra la distribución de los tiempos entre arribos para cada generador. Se observa una fuerte concentración en los tiempos bajos, con una caída exponencial a medida que el tiempo entre eventos aumenta. Esta forma es característica de una distribución exponencial, lo cual valida que el proceso de generación de arribos se comporta como un proceso de Poisson. Además, la similitud entre las curvas generadas por los tres métodos confirma que todos reproducen correctamente el comportamiento estocástico esperado, sin introducir sesgos evidentes en la generación de eventos.
+
+
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=1\textwidth]{Figures/grafico_tiempos_servicio}
+	\caption{Distribución de los tiempos entre inicios de servicios}
+\end{figure}
+
+El gráfico representa la distribución de los tiempos entre inicios de atención del servidor, es decir, el intervalo entre que comienza a atender a un cliente y luego al siguiente. Esta métrica refleja tanto la duración de los servicios como la disponibilidad del servidor entre atenciones. 
+
+La forma decreciente de la distribución, con una alta concentración de valores cercanos a cero, indica que el servidor rara vez se encuentra inactivo: en la mayoría de los casos, al finalizar un servicio, ya hay otro cliente esperando para ser atendido. Esto se debe a que el ritmo de llegada promedio (20 clientes/hora) es suficientemente alto como para mantener al servidor ocupado, aunque sin generar congestión extrema gracias a que la tasa de servicio (35 clientes/hora) es superior. 
+
+En términos de utilización, esto implica que el servidor trabaja a una alta tasa de ocupación, lo que es coherente con los resultados observados en otras métricas. 
+
+La consistencia entre los generadores (LCG, Xorshift32 y MT19937) refuerza la validez del modelo, mostrando que todos reproducen correctamente el comportamiento esperado del sistema.
+
+
+
+%----------------------------------------------------------------------------------------
+%	Conclusiones
+%----------------------------------------------------------------------------------------
+
+
+\section{Conclusiones}
+
+A partir del análisis realizado, se pueden extraer las siguientes conclusiones:
+
+\begin{enumerate}
+    \item \textbf{Calidad estadística de los generadores}:
+    \begin{itemize}
+        \item Los tres generadores mostraron un comportamiento estadístico adecuado, con medias cercanas a 0.5 y desviaciones estándar próximas al valor teórico de $\sqrt{1/12}$.
+        \item El Mersenne Twister demostró la mejor calidad estadística, siendo el generador más robusto y confiable para aplicaciones científicas.
+        \item El LCG y XORShift32, aunque más simples, también mostraron buenos resultados en las pruebas estadísticas básicas.
+    \end{itemize}
+
+    \item \textbf{Eficiencia computacional}:
+    \begin{itemize}
+        \item El LCG resultó ser el generador más rápido, con un tiempo promedio de 0.5028 segundos para generar $10^6$ números.
+        \item XORShift32 mostró un rendimiento intermedio, con un tiempo promedio de 0.8328 segundos.
+        \item MT19937, a pesar de ser el más lento, su tiempo de ejecución sigue siendo aceptable para la mayoría de las aplicaciones.
+    \end{itemize}
+
+    \item \textbf{Impacto en la simulación}:
+    \begin{itemize}
+        \item Los resultados de la simulación del sistema de colas fueron consistentes entre los tres generadores, lo que sugiere que la elección del generador no afectó significativamente las métricas del sistema.
+        \item El \textit{tiempo promedio en el sistema por cliente} se mantuvo cercano a \textbf{1.71 minutos} para los tres generadores, un valor razonable considerando que la tasa de servicio ($\mu = 35$ clientes/hora) supera ampliamente a la tasa promedio de llegada ($\lambda \approx 20$ clientes/hora).
+        \item El \textit{porcentaje de tiempo que el servidor estuvo ocupado} fue elevado, indicando un uso eficiente de los recursos, con una alta frecuencia de inicios inmediatos de atención.
+        \item La \textit{evolución de la cantidad de clientes en la cola} mostró oscilaciones controladas, sin acumulaciones crecientes, evidenciando estabilidad operativa.
+        \item Las distribuciones de los \textit{tiempos entre arribos} y de \textit{tiempos de servicio} presentaron la forma esperada de una distribución exponencial, validando la correcta implementación del proceso de Poisson no homogéneo.
+    \end{itemize}
+
+    \item \textbf{Recomendaciones}:
+    \begin{itemize}
+        \item Para simulaciones simples o donde la velocidad es crítica, el LCG o XORShift32 son opciones adecuadas.
+        \item Para aplicaciones que requieren mayor robustez estadística o donde la calidad de los números aleatorios es crucial, MT19937 es la mejor opción.
+        \item La elección del generador debe basarse en un balance entre la calidad estadística requerida y la eficiencia computacional necesaria.
+    \end{itemize}
+\end{enumerate}
+
+~\\
+
+En conclusión, este trabajo demostró que, aunque existen diferencias en la calidad estadística y eficiencia computacional entre los generadores analizados, todos son capaces de producir resultados confiables para la simulación de sistemas de colas. La elección del generador debe basarse en los requisitos específicos de cada aplicación, considerando tanto la calidad estadística necesaria como las restricciones de tiempo de cómputo.
+
+%----------------------------------------------------------------------------------------
+%	Código fuente
+%----------------------------------------------------------------------------------------
+
+\section{Código fuente}
+
+Se entregan los archivos de código con su respectivo README, el cual explica cómo ejecutar el código en un comprimido.
+
+%----------------------------------------------------------------------------------------
+
+\end{document}
